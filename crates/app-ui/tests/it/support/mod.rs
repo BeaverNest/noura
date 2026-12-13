@@ -305,6 +305,10 @@ impl System for FakeSystem {
     fn credentials(&self) -> Arc<dyn app_core::CredentialStore> {
         self.credentials.clone()
     }
+
+    fn device_secrets(&self) -> app_core::sync::Secrets {
+        device_secrets()
+    }
 }
 
 /// Make `folder` refuse new files, or take them again, so a save in it
@@ -420,4 +424,18 @@ pub fn point_at(harness: &Harness<'static, NouraUi>, needle: &str, nth: usize) -
         run_start += value.len();
     }
     panic!("no text run holds {needle:?}");
+}
+
+/// The keychain of the one computer the tests run on: every app a test
+/// launches, in this process or another, holds the same device key, as
+/// a computer keeps its key from one launch to the next.
+pub fn device_secrets() -> app_core::sync::Secrets {
+    static SECRETS: std::sync::OnceLock<Arc<app_core::MemorySecrets>> = std::sync::OnceLock::new();
+    SECRETS
+        .get_or_init(|| {
+            let store = app_core::MemorySecrets::new();
+            app_core::grants::testing::keep_local_seed(&store, 0x5a);
+            Arc::new(store)
+        })
+        .clone()
 }

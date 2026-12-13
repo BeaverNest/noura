@@ -42,6 +42,7 @@ mod duplicate;
 mod escape;
 mod file_tree;
 mod following_links;
+mod grants;
 mod ignored_files;
 mod image_viewer;
 mod import;

@@ -28,6 +28,7 @@ use crate::{
 
 mod chat_journal;
 mod chats;
+mod consent;
 mod copy;
 mod durable;
 mod files;
@@ -57,6 +58,7 @@ use scan::*;
 
 #[cfg(any(test, feature = "test-hooks"))]
 pub use chat_journal::ChatRecoveryPoint;
+pub use consent::ConsentFile;
 pub use import::ImportResult;
 pub use links::{
     Backlink, LinkMention, LinkPlace, MAX_LINK_READ_BYTES, MAX_UNLINKED_MENTION_SOURCES,
