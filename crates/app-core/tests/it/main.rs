@@ -50,6 +50,7 @@ mod image_viewer;
 mod import;
 mod inbox;
 mod index_rebuild;
+mod injection;
 mod kernel_commands;
 mod keys;
 mod layout;

@@ -55,6 +55,8 @@ struct CallInfo {
     reach: Reach,
     /// It waits for your answer before it runs.
     asks: bool,
+    /// Its Orb waits for review, so it doesn't run.
+    review: bool,
 }
 
 /// What the run's thread keeps beside the machine.
@@ -697,7 +699,11 @@ impl Ai {
         // Each call's gate, from what the run's Orb may do and what its
         // chat holds now, before the run's state locks.
         let mut gates = HashMap::new();
-        if matches!((&written, &ended), (Ok(_), Ended::Completed)) {
+        let mut review = false;
+        if matches!((&written, &ended), (Ok(_), Ended::Completed)) && !calls.is_empty() {
+            review = self.needs_review(id, engine);
+        }
+        if matches!((&written, &ended), (Ok(_), Ended::Completed)) && !review {
             let targets: Vec<(AiToolCall, Option<Target>)> = {
                 let state = lock(&self.state);
                 match state.runs.get(id) {
@@ -761,6 +767,7 @@ impl Ai {
                 reach: reach_of(target.as_ref()),
                 target: target.clone(),
                 asks: ask.is_some(),
+                review,
             };
             specs.push(spec_of(&info));
             local.calls.insert(call.id.clone(), info);
@@ -943,6 +950,23 @@ impl Ai {
         }
     }
 
+    /// Whether the run `id` belongs to an Orb whose file now asks for more
+    /// than a grant of yours allows (ADR 0009), as after another member
+    /// widened it while the run went. None of the step's calls run then.
+    fn needs_review(&self, id: &str, engine: &WorkspaceEngine) -> bool {
+        let orb_id = lock(&self.state)
+            .runs
+            .get(id)
+            .and_then(|run| run.orb.as_ref().map(|job| job.orb_id.clone()));
+        let Some(orb_id) = orb_id else {
+            return false;
+        };
+        match orbs::read(engine, &orb_id) {
+            Ok(orb) => !self.orb_granted(engine, &orb),
+            Err(_) => true,
+        }
+    }
+
     /// Let a test hold the tool call to `tool` before it runs.
     fn gate(&self, tool: &str) {
         #[cfg(feature = "test-hooks")]
@@ -1121,11 +1145,12 @@ impl Ai {
                 }
                 Ending::Waiting(code) => {
                     run.status = AiRunStatus::Interrupted;
-                    run.failure = Some(failure_of(&CoreError::validation(
-                        code,
-                        "You denied 3 times",
-                        "ai_run",
-                    )));
+                    let message = if code == machine::REVIEW {
+                        "This Orb waits for review"
+                    } else {
+                        "You denied 3 times"
+                    };
+                    run.failure = Some(failure_of(&CoreError::validation(code, message, "ai_run")));
                 }
                 Ending::Interrupted(code) => {
                     run.status = AiRunStatus::Interrupted;
@@ -1158,10 +1183,9 @@ impl Ai {
             let Some(run) = state.runs.get_mut(id) else {
                 return;
             };
-            let waits = run
-                .failure
-                .as_ref()
-                .is_some_and(|failure| failure.code == machine::DENIED);
+            let waits = run.failure.as_ref().is_some_and(|failure| {
+                failure.code == machine::DENIED || failure.code == machine::REVIEW
+            });
             let ended = match run.status {
                 AiRunStatus::Completed => RunStatus::Succeeded,
                 AiRunStatus::Failed => RunStatus::Failed,
@@ -1286,12 +1310,14 @@ impl Ai {
         // A call that never ran goes through its gate again: it asks
         // unless an approval of yours, from any device, covers it.
         let mut policy = self.policy(&record.id, engine);
+        let review = !listed.is_empty() && self.needs_review(&record.id, engine);
         let mut seeds = Vec::new();
         let mut found = Vec::new();
         let mut asks = HashMap::new();
         for (call, message, target) in listed {
             let ask = target
                 .as_ref()
+                .filter(|_| !review)
                 .and_then(|target| self.gate_call(engine, &mut policy, &record.id, target, &call));
             let call_id = call.id.clone();
             let info = CallInfo {
@@ -1300,6 +1326,7 @@ impl Ai {
                 reach: reach_of(target.as_ref()),
                 target,
                 asks: ask.is_some(),
+                review,
             };
             if let Some(ask) = ask {
                 asks.insert(call_id.clone(), ask);
@@ -1392,8 +1419,16 @@ fn unrun(why: Unrun) -> tools::Settled {
         Unrun::Disabled => tools::Settled::Disabled,
         Unrun::Interrupted => tools::Settled::Interrupted,
         Unrun::Finished => tools::Settled::Finished,
+        Unrun::Review => tools::Settled::Failed {
+            code: machine::REVIEW,
+            message: REVIEW_MESSAGE.to_owned(),
+        },
     }
 }
+
+/// What a call learns when its Orb waits for review.
+pub(crate) const REVIEW_MESSAGE: &str =
+    "This Orb waits for review: its file asks for more than you approved.";
 
 /// The registered tool `call` names, when `run` offers it: one of Noura's
 /// own, or a tool of a plugin on in the workspace among `offered`, named
@@ -1450,6 +1485,7 @@ fn spec_of(info: &CallInfo) -> CallSpec {
         read_only,
         reach: info.reach,
         gate: match &info.target {
+            _ if info.review => Gate::Review,
             None => Gate::Missing,
             Some(_) if info.asks => Gate::Asks,
             Some(_) => Gate::Runs,

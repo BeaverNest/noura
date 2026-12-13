@@ -63,6 +63,11 @@ pub(crate) const PLUGIN_DISABLED: &str = "plugin-disabled";
 /// [`crate::approvals::DENIALS`] calls in a row.
 pub(crate) const DENIED: &str = "orb_denied";
 
+/// The code of a run that waits because its Orb's file came to ask for
+/// more than a grant of yours allows while it ran (ADR 0009), and of
+/// each call that step left unrun.
+pub(crate) const REVIEW: &str = "orb_review";
+
 /// The limits a run stops at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Limits {
@@ -92,6 +97,9 @@ pub(crate) enum Gate {
     Asks,
     /// It names no tool the run offers.
     Missing,
+    /// The run's Orb now asks for more than its grant allows, so no call
+    /// of the step runs and the run waits for your review.
+    Review,
 }
 
 /// A tool call the model asked for, as the driver classified it.
@@ -133,6 +141,8 @@ pub(crate) enum Unrun {
     /// It ran before a quit, as its key says, and only its result is
     /// missing.
     Finished,
+    /// Its Orb waits for review.
+    Review,
 }
 
 /// How a run ended.
@@ -446,7 +456,11 @@ fn start(state: &mut RunState, effects: &mut Vec<Effect>) {
                 });
                 CallState::Done
             }
-            Found::NotStarted | Found::Unsettled if spec.gate == Gate::Asks => CallState::Waiting,
+            Found::NotStarted | Found::Unsettled
+                if matches!(spec.gate, Gate::Asks | Gate::Review) =>
+            {
+                CallState::Waiting
+            }
             Found::NotStarted | Found::Unsettled => CallState::Allowed,
         };
         state.calls.push(Call {
@@ -457,6 +471,10 @@ fn start(state: &mut RunState, effects: &mut Vec<Effect>) {
     }
     if stuck {
         end(state, Ending::Interrupted(INTERRUPTED.to_owned()), effects);
+        return;
+    }
+    if needs_review(state) {
+        stop(state, Ending::Waiting(REVIEW.to_owned()), effects);
         return;
     }
     pump(state, effects);
@@ -499,11 +517,25 @@ fn answered(state: &mut RunState, calls: Vec<CallSpec>, effects: &mut Vec<Effect
         release(state, effects);
         return;
     }
+    // The Orb's file came to ask for more than its grant while the model
+    // answered: nothing of this step runs.
+    if needs_review(state) {
+        stop(state, Ending::Waiting(REVIEW.to_owned()), effects);
+        return;
+    }
     if state.step > state.limits.rounds {
         stop(state, Ending::Failed(ROUND_LIMIT.to_owned()), effects);
         return;
     }
     pump(state, effects);
+}
+
+/// Whether a call of the step waits for its Orb's review.
+fn needs_review(state: &RunState) -> bool {
+    state
+        .calls
+        .iter()
+        .any(|call| call.spec.gate == Gate::Review && call.state == CallState::Waiting)
 }
 
 /// Start what may start now, and go on to the next step once every call
@@ -558,6 +590,15 @@ fn pump(state: &mut RunState, effects: &mut Vec<Effect>) {
         let id = call.spec.id.clone();
         let key = call.key.clone();
         match (call.spec.gate, call.state) {
+            (Gate::Review, _) => {
+                call.state = CallState::Done;
+                effects.push(Effect::Settle {
+                    call: id,
+                    key,
+                    why: Unrun::Review,
+                });
+                continue;
+            }
             (Gate::Missing, _) => {
                 call.state = CallState::Done;
                 effects.push(Effect::Settle {
@@ -605,6 +646,7 @@ fn stop(state: &mut RunState, ending: Ending, effects: &mut Vec<Effect>) {
             effects.push(Effect::Cancel);
             let why = match &ending {
                 Ending::Interrupted(code) if code == PLUGIN_DISABLED => Unrun::Disabled,
+                Ending::Waiting(code) if code == REVIEW => Unrun::Review,
                 _ => Unrun::Denied,
             };
             for call in &mut state.calls {
@@ -1120,6 +1162,52 @@ mod tests {
             [Effect::AskApproval {
                 call: "call_1".to_owned()
             }]
+        );
+    }
+
+    #[test]
+    fn a_step_whose_orb_waits_for_review_runs_nothing() {
+        let (state, effects) = drive(
+            RunState::new("orb-run_1", LIMITS),
+            vec![
+                Event::Start,
+                Event::Answered(vec![read("call_1"), change("call_2", Gate::Review)]),
+            ],
+        );
+        assert!(state.ended());
+        assert!(
+            !effects.iter().any(|effect| matches!(
+                effect,
+                Effect::RunTool { .. } | Effect::AskApproval { .. }
+            )),
+            "{effects:?}"
+        );
+        for call in ["call_1", "call_2"] {
+            assert!(effects.contains(&Effect::Settle {
+                call: call.to_owned(),
+                key: call_key("orb-run_1", 1, call),
+                why: Unrun::Review,
+            }));
+        }
+        assert_eq!(
+            effects.last(),
+            Some(&Effect::End(Ending::Waiting(REVIEW.to_owned())))
+        );
+
+        // Taken up after a quit, it still runs nothing.
+        let (state, effects) = drive(
+            RunState::resumed(
+                "orb-run_2",
+                1,
+                LIMITS,
+                vec![(change("call_1", Gate::Review), Found::NotStarted)],
+            ),
+            vec![Event::Start],
+        );
+        assert!(state.ended());
+        assert_eq!(
+            effects.last(),
+            Some(&Effect::End(Ending::Waiting(REVIEW.to_owned())))
         );
     }
 
