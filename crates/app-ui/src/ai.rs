@@ -214,7 +214,7 @@ fn key_field(
 /// may read in the open workspace.
 pub(crate) fn settings(ui: &mut Ui, app: &mut App, view: &mut AiSettingsView) {
     // The rows below set their own spacing; what follows on the page, such
-    // as the Brave Search card, gets its spacing back.
+    // as the Web search card, gets its spacing back.
     ui.scope(|ui| providers(ui, app, view));
 }
 
@@ -557,17 +557,6 @@ fn custom_form(
             });
     });
     saved
-}
-
-/// A labeled one-line text field. A secret one hides what you type.
-pub(crate) fn text_field(ui: &mut Ui, label: &str, text: &mut String, secret: bool) {
-    ui.label(label);
-    ui.add(
-        TextEdit::singleline(text)
-            .password(secret)
-            .desired_width(320.0),
-    )
-    .accessible_name(label);
 }
 
 pub(crate) fn alert(ui: &mut Ui, message: &str) {
