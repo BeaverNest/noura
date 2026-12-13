@@ -35,7 +35,7 @@ fn package(root: &Path) -> (PathBuf, PathBuf) {
     let (binary, resources) = package_layout(root);
     fs::create_dir_all(binary.parent().unwrap()).unwrap();
     fs::create_dir_all(&resources).unwrap();
-    fs::copy(env!("CARGO_BIN_EXE_noura"), &binary).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_grimoire"), &binary).unwrap();
     (binary, resources)
 }
 

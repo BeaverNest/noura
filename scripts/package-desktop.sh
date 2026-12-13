@@ -101,8 +101,8 @@ if [ "$universal" = true ]; then
     cargo build --release --locked -p desktop --target "$target"
   done
   mkdir -p target/universal-apple-darwin/release
-  lipo -create -output target/universal-apple-darwin/release/noura \
-    target/aarch64-apple-darwin/release/noura \
+  lipo -create -output target/universal-apple-darwin/release/grimoire \
+    target/aarch64-apple-darwin/release/grimoire \
     target/x86_64-apple-darwin/release/noura
   "${packager[@]}" --release -p desktop --formats "$formats" --target universal-apple-darwin
 else

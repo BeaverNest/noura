@@ -222,7 +222,7 @@ pub(crate) fn kernel_sections() -> Vec<SettingsSection> {
             SettingsGroup::Workspace,
         ),
         (settings_section::SYNC, "Sync", SettingsGroup::Workspace),
-        (settings_section::ABOUT, "About Noura", SettingsGroup::App),
+        (settings_section::ABOUT, "About Grimoire", SettingsGroup::App),
     ]
     .into_iter()
     .map(|(id, title, group)| SettingsSection {

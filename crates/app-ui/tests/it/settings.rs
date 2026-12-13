@@ -150,7 +150,7 @@ fn the_rail_s_settings_button_opens_settings_with_its_sections_by_group() {
                     "Sync".to_owned(),
                 ]
             ),
-            ("App".to_owned(), vec!["About Noura".to_owned()]),
+            ("App".to_owned(), vec!["About Grimoire".to_owned()]),
         ]
     );
     // General shows first, and has the keyboard focus.
@@ -214,7 +214,7 @@ fn every_section_and_control_carries_a_label() {
         "Workspace",
         "Plugins",
         "Sync",
-        "About Noura",
+        "About Grimoire",
     ] {
         choose_section(&mut harness, title);
         let controls = controls(&harness);
@@ -397,7 +397,7 @@ fn about_links_open_in_the_browser_and_diagnostics_reach_the_clipboard() {
         ..
     } = opened();
     open_settings(&mut harness);
-    choose_section(&mut harness, "About Noura");
+    choose_section(&mut harness, "About Grimoire");
     harness.get_by_label(app_core::VERSION);
     harness.get_by_label("MIT");
 
@@ -440,7 +440,7 @@ fn about_opens_the_license_list_the_package_ships() {
     );
     settle(&mut harness);
     open_settings(&mut harness);
-    choose_section(&mut harness, "About Noura");
+    choose_section(&mut harness, "About Grimoire");
 
     harness
         .get_by_role_and_label(Role::Link, "Third-party licenses")
@@ -543,7 +543,7 @@ fn about_from_the_menu_opens_settings_on_its_about_section() {
     assert!(help.items.iter().any(|item| matches!(
         item,
         app_core::MenuItem::Command { id, label, .. }
-            if id == command_id::ABOUT && label == "About Noura"
+            if id == command_id::ABOUT && label == "About Grimoire"
     )));
 
     assert!(
@@ -553,7 +553,7 @@ fn about_from_the_menu_opens_settings_on_its_about_section() {
     );
     harness.run();
     assert_eq!(
-        section(&harness, "About Noura")
+        section(&harness, "About Grimoire")
             .accesskit_node()
             .aria_current(),
         Some(AriaCurrent::Page)

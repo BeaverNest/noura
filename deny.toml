@@ -10,77 +10,29 @@ confidence-threshold = 0.8
 
 [advisories]
 yanked = "deny"
+# Reviewed 2026-12-13 (Grimoire internal fork) against this lockfile with
+# cargo-deny 0.22.3 and the OSV database: an empty ignore list fails on
+# RUSTSEC-2026-0459 alone, so this file carries one exception instead of the
+# twenty-one the upstream list held. The advisories that remain in the
+# lockfile are informational (unsound or unmaintained: glib, lru, rustix,
+# paste, smallstr, ttf-parser, zbus, chrono, humantime) or belong to crates no
+# Noura target compiles (quinn-proto, quinn-udp), and the check passes on them
+# without an exception.
+#
+# RUSTSEC-2026-0253 (lru 0.16.4, use-after-free from missing panic safety) is
+# informational, so it passes too. glyphon 0.12 pins lru ^0.16 and the fix
+# landed in lru 0.18.2, so the bump needs a glyphon release that moves the
+# bound. Track it there.
 # Never ignore a Wasmtime advisory: plugin-host applies Wasmtime patch releases
 # as soon as an advisory lands, so an unpatched one must fail the build.
 ignore = [
-  # Transitive unmaintained notices with no safe upgrade in the locked stack.
-  "RUSTSEC-2024-0436", # paste, through rav1d
-  "RUSTSEC-2024-0449", # unsafe-libyaml, through serde_yaml_ng
-  "RUSTSEC-2026-0370", # zvariant, through zbus
-  "RUSTSEC-2026-0371", # zbus_names, through zbus
-  "RUSTSEC-2026-0372", # zvariant_derive, through zbus
-  "RUSTSEC-2026-0374", # basic-toml, through askama in sync-server's tests
   # Bundled SQLite before 3.54 can return stale page-cache memory when it opens
-  # a crafted database beside a `-wal` file of another page size. The fix
-  # needs libsqlite3-sys 0.39, and sqlx 0.9 accepts only below 0.38; both link
-  # one SQLite, so neither can move first. Noura opens only its own SQLite
-  # files, in its app data folder and on the sync server's disk, and never
-  # opens or syncs one from a workspace. Drop this once sqlx accepts 0.39.
+  # a crafted database beside a `-wal` file of another page size. The fix needs
+  # libsqlite3-sys 0.39, and sqlx 0.9 accepts only below 0.38; both link one
+  # SQLite, so neither can move first. Noura opens only its own SQLite files, in
+  # its app data folder and on the sync server's disk, and never opens or syncs
+  # one from a workspace. Drop this once sqlx accepts 0.39.
   "RUSTSEC-2026-0459",
-  # proc-macro-error, through the GTK crates the `drag` crate uses on Linux.
-  # The desktop crate uses `drag` on macOS and Windows only, so no build
-  # compiles them, but cargo deny reads every target's dependencies.
-  "RUSTSEC-2024-0370",
-  "RUSTSEC-2026-0192", # ttf-parser, through glyphon's cosmic-text and fontdb
-  # yrs 0.26.0 enables `small-client` for Yjs interoperability and currently
-  # depends on unmaintained smallstr 0.3.1. This is a maintenance advisory,
-  # not a reported vulnerability; decoder isolation remains a release gate.
-  "RUSTSEC-2026-0215",
-  # chrono, through logroller, object_store, rmcp, rusqlite, schemars, trash
-  # and xet-client, all of which require it.
-  "RUSTSEC-2026-0543",
-  "RUSTSEC-2026-0542", # humantime, through object_store
-  # curve25519-dalek's AVX-512 backend, which no Noura build compiles. The
-  # workspace is on 5.1.0, which fixes it. The collaboration sandbox's guest
-  # and fuzz lockfiles keep 5.0.0: moving the guest's crates changes the
-  # module sync-v2-collaboration.json pins by hash. 5.0.0 builds the backend
-  # only under a cfg or target feature that no build sets, and the guest
-  # targets wasm32, which has no AVX-512. Drop this once the guest moves to
-  # 5.1.
-  "RUSTSEC-2026-0620",
-  # pin-project-lite yanked every release before 0.2.19 because its macro
-  # accepted some invalid inputs that 0.2.19 rejects. The workspace and fuzz
-  # lockfiles are on 0.2.19. The guest's lockfile keeps 0.2.17, through yrs's
-  # async-lock and event-listener, because moving it changes the module
-  # sync-v2-collaboration.json pins by hash. The guest builds unchanged on
-  # 0.2.19, so none of its crates use an input the yank is about. Drop this
-  # the next time the guest's crates move.
-  { crate = "pin-project-lite@0.2.17", reason = "guest module is pinned by hash; its uses build on 0.2.19" },
-  # serde, serde_core and serde_derive yanked 1.0.229 because serde_core
-  # declared rust-version 1.56 but locks to a serde_derive that needs 1.71, so
-  # an MSRV-aware resolver picked crates an old rustc can't build
-  # (serde-rs/serde#3088). It is no security fix, and 1.0.230 declares 1.71.
-  # The workspace and fuzz lockfiles are on 1.0.230. The guest's lockfile keeps
-  # 1.0.229, through yrs and sync-protocol, because moving it changes the
-  # module sync-v2-collaboration.json pins by hash: the guest builds on
-  # 1.0.230 to other bytes, and the pinned toolchain needs no MSRV fallback.
-  # Drop these the next time the guest's crates move.
-  { crate = "serde@1.0.229", reason = "guest module is pinned by hash; the yank is about MSRV metadata" },
-  { crate = "serde_core@1.0.229", reason = "guest module is pinned by hash; the yank is about MSRV metadata" },
-  { crate = "serde_derive@1.0.229", reason = "guest module is pinned by hash; the yank is about MSRV metadata" },
-  # serde_json bugs fixed in 1.0.156 and 1.0.157. The workspace and fuzz
-  # lockfiles are on 1.0.157. The guest's lockfile keeps 1.0.154 through yrs
-  # because moving it changes the module sync-v2-collaboration.json pins by
-  # hash. The guest reaches serde_json only where yrs decodes an update's embed
-  # and format content, which parses JSON text into yrs's Any.
-  # - 0649 and 0650 (fixed in 1.0.157) need RawValue, and the guest builds
-  #   without raw_value.
-  # - 0659 (fixed in 1.0.156) needs a map with bool keys, and Any's maps have
-  #   String keys.
-  # Drop these once the guest's crates move.
-  "RUSTSEC-2026-0649",
-  "RUSTSEC-2026-0650",
-  "RUSTSEC-2026-0659",
 ]
 
 [bans]

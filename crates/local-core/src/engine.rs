@@ -144,7 +144,7 @@ pub struct WorkspaceEngine {
 
 impl WorkspaceEngine {
     pub fn create(root: impl AsRef<Path>) -> Result<Self> {
-        let app_data = directories::ProjectDirs::from("org", "noura", "Noura")
+        let app_data = directories::ProjectDirs::from("id", "beavernest", "Grimoire")
             .ok_or_else(|| {
                 CoreError::new(
                     "app_data_unavailable",
@@ -252,7 +252,7 @@ impl WorkspaceEngine {
     }
 
     pub fn open(root: impl AsRef<Path>) -> Result<Self> {
-        let app_data = directories::ProjectDirs::from("org", "noura", "Noura")
+        let app_data = directories::ProjectDirs::from("id", "beavernest", "Grimoire")
             .ok_or_else(|| {
                 CoreError::new(
                     "app_data_unavailable",

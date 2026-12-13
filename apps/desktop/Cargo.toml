@@ -4,12 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "The open workspace for humans and AI."
-homepage = "https://noura.app"
-repository = "https://github.com/lobbystack/noura"
+description = "Grimoire: internal engineering workspace (fork of Noura, MIT)."
+homepage = "https://github.com/BeaverNest/noura"
+repository = "https://github.com/BeaverNest/noura"
 
 [[bin]]
-name = "noura"
+name = "grimoire"
 path = "src/main.rs"
 
 [dependencies]
@@ -105,9 +105,9 @@ objc2-foundation = { workspace = true, features = ["std", "NSGeometry", "NSStrin
 # cargo-packager reads this. scripts/package-desktop.sh builds the binary and
 # the plugins, generates the license list and runs cargo-packager.
 [package.metadata.packager]
-product-name = "Noura"
-identifier = "org.noura.desktop"
-publisher = "Noura"
+product-name = "Grimoire"
+identifier = "id.co.beavernest.grimoire"
+publisher = "BeaverNest"
 category = "Productivity"
 # No license-file: cargo-packager would show it as a click-through agreement
 # when the DMG opens and in the MSI. The license ships as a resource instead.

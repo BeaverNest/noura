@@ -452,7 +452,7 @@ fn the_zoom_and_settings_commands_run_from_menus_and_the_palette() {
         (command_id::ZOOM_OUT, "Zoom Out"),
         (command_id::ZOOM_RESET, "Actual Size"),
         (command_id::SETTINGS, "Settings…"),
-        (command_id::ABOUT, "About Noura"),
+        (command_id::ABOUT, "About Grimoire"),
     ] {
         assert!(labels.contains(&(id.to_owned(), label.to_owned())), "{id}");
     }

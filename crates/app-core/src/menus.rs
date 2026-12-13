@@ -187,7 +187,7 @@ pub(crate) fn menu_bar(platform: Platform, commands: &[Listed<'_>]) -> Vec<Menu>
             view.push(vec![System(FullScreen)]);
             vec![
                 (
-                    "Noura",
+                    "Grimoire",
                     vec![
                         vec![Kernel(About)],
                         vec![Kernel(Settings)],

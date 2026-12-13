@@ -1,6 +1,6 @@
 # Dependency audit exceptions
 
-Last reviewed: 2026-09-07
+Last reviewed: 2026-12-13 (Grimoire internal fork, v0.4.8 lockfile, cargo-deny 0.22.3)
 
 `cargo deny` blocks vulnerable, yanked, unlicensed, and unknown-source dependencies. `deny.toml` lists narrow exceptions for transitive crates that have no safe replacement in the locked stack. Each entry there carries its reason, and this page explains the larger ones.
 
@@ -14,9 +14,17 @@ The desktop crate's `drag` dependency reaches `proc-macro-error` (`RUSTSEC-2024-
 
 ## Collaborative-text decoder dependency
 
-The pinned `yrs 0.26.0` interoperability stack reaches unmaintained `smallstr 0.3.1` through the required `small-client` feature (`RUSTSEC-2026-0215`). The advisory reports maintenance status and has no patched release. The inspected `yrs 0.27.4` still uses the dependency and requires Rust language features newer than Noura's pinned Rust 1.91 toolchain. Noura accepts this single advisory while tracking upstream removal in [`docs/provenance/yrs.md`](../provenance/yrs.md). The exception does not cover a future vulnerability advisory and does not waive isolated, bounded decoding or the malicious-input acceptance suite.
+The pinned `yrs 0.26.0` interoperability stack reaches unmaintained `smallstr 0.3.1` through the required `small-client` feature (`RUSTSEC-2026-0215`). The advisory reports maintenance status and has no patched release. The inspected `yrs 0.27.4` still uses the dependency and requires Rust language features newer than this fork's pinned Rust 1.99.1 toolchain. Noura accepts this single advisory while tracking upstream removal in [`docs/provenance/yrs.md`](../provenance/yrs.md). The exception does not cover a future vulnerability advisory and does not waive isolated, bounded decoding or the malicious-input acceptance suite.
 
 Collaboration activation additionally requires an immutable owner-signed workspace capability. Relay feature discovery alone cannot authorize a transition.
+
+## Decoder dependency that cannot move yet
+
+`glyphon` 0.12 pins `lru ^0.16`, and `lru 0.16.4` carries RUSTSEC-2026-0253
+(use-after-free from missing panic safety in `LruCache::pop()`, fixed in
+0.18.2). The advisory is informational ("unsound"), so `cargo deny` passes
+without an exception. The bump has to come from a `glyphon` release that
+widens the bound; the editor's text shaper is the only user.
 
 ## License exception
 

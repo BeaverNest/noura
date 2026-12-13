@@ -227,7 +227,7 @@ pub use writes::{PendingWork, PendingWrite, PendingWrites, WriteFailure};
 /// Where Noura keeps per-device state, such as indexes and the recent
 /// list: the operating system's local app data folder.
 pub fn default_app_data_dir() -> Option<std::path::PathBuf> {
-    directories::ProjectDirs::from("org", "noura", "Noura")
+    directories::ProjectDirs::from("id", "beavernest", "Grimoire")
         .map(|dirs| dirs.data_local_dir().to_owned())
 }
 

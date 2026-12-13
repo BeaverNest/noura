@@ -90,7 +90,7 @@ fn icon() -> Arc<egui::IconData> {
 /// A window's frame: its title, size and, for a new window, its place.
 pub fn builder(position: Option<Pos2>) -> ViewportBuilder {
     let builder = ViewportBuilder::default()
-        .with_title("Noura")
+        .with_title("Grimoire")
         .with_icon(icon())
         .with_inner_size([1100.0, 720.0])
         .with_min_inner_size([640.0, 420.0])

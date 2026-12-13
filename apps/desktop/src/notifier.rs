@@ -241,9 +241,9 @@ mod platform {
     use super::{NotificationChosen, SystemNotification};
 
     /// The app ID toasts carry, which names Noura in the Action Center.
-    const APP_ID: &str = "org.noura.desktop";
+    const APP_ID: &str = "id.co.beavernest.grimoire";
     /// The group every toast goes in, so a withdraw finds it by tag.
-    const GROUP: &str = "noura";
+    const GROUP: &str = "grimoire";
 
     /// The toasts that show, by key, kept so their handlers stay alive.
     static SHOWN: Mutex<BTreeMap<String, ToastNotification>> = Mutex::new(BTreeMap::new());
@@ -276,7 +276,7 @@ mod platform {
                 )
             };
             if created.is_ok() {
-                let name: Vec<u16> = "Noura".encode_utf16().chain([0]).collect();
+                let name: Vec<u16> = "Grimoire".encode_utf16().chain([0]).collect();
                 // SAFETY: a NUL-terminated UTF-16 string as REG_SZ bytes.
                 let bytes = unsafe {
                     std::slice::from_raw_parts(name.as_ptr().cast::<u8>(), name.len() * 2)

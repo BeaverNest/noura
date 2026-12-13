@@ -55,11 +55,11 @@ fn the_macos_menu_bar_keeps_today_s_menus() {
     let menus = app.menu_bar();
 
     let titles: Vec<_> = menus.iter().map(|menu| menu.title.as_str()).collect();
-    assert_eq!(titles, ["Noura", "File", "Edit", "View", "Window"]);
+    assert_eq!(titles, ["Grimoire", "File", "Edit", "View", "Window"]);
     assert_eq!(
-        items(&menus, "Noura"),
+        items(&menus, "Grimoire"),
         strings(&[
-            "About Noura",
+            "About Grimoire",
             "-",
             "Settings…",
             "-",
@@ -69,7 +69,7 @@ fn the_macos_menu_bar_keeps_today_s_menus() {
             "HideOthers",
             "ShowAll",
             "-",
-            "Quit Noura"
+            "Quit Grimoire"
         ])
     );
     assert_eq!(
@@ -144,7 +144,7 @@ fn the_windows_menu_bar_puts_settings_and_exit_under_file_and_about_under_help()
             "Exit"
         ])
     );
-    assert_eq!(items(&menus, "Help"), strings(&["About Noura"]));
+    assert_eq!(items(&menus, "Help"), strings(&["About Grimoire"]));
     assert!(!items(&menus, "View").contains(&"FullScreen".to_owned()));
 }
 
@@ -210,7 +210,7 @@ fn menu_items_carry_the_command_s_id_and_first_shortcut() {
     // bar takes its key.
     let quit = MenuItem::Command {
         id: command_id::QUIT.to_owned(),
-        label: "Quit Noura".to_owned(),
+        label: "Quit Grimoire".to_owned(),
         shortcut: Some(Shortcut::command(Key::Q)),
         enabled: true,
     };

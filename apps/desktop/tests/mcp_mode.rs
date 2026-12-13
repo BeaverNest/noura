@@ -53,7 +53,7 @@ fn mcp_mode_answers_on_stdout_alone_while_the_app_has_the_workspace_open() {
         .unwrap();
     lock.lock().unwrap();
 
-    let mut server = Command::new(env!("CARGO_BIN_EXE_noura"))
+    let mut server = Command::new(env!("CARGO_BIN_EXE_grimoire"))
         .arg("mcp")
         .arg("--workspace")
         .arg(&root)
@@ -193,7 +193,7 @@ fn test_connection_in_settings_starts_the_real_binary_and_says_it_works() {
         std::thread::sleep(Duration::from_millis(10));
     }
     app.set_mcp_server(
-        Ok(PathBuf::from(env!("CARGO_BIN_EXE_noura"))),
+        Ok(PathBuf::from(env!("CARGO_BIN_EXE_grimoire"))),
         Arc::new(RealProbe {
             app_data: app_data.path().to_owned(),
         }),

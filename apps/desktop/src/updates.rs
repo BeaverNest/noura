@@ -15,7 +15,7 @@ use cargo_packager_updater::{Config, Error, Update, UpdaterBuilder, semver::Vers
 
 /// The feed each release publishes.
 pub const RELEASE_FEED: &str =
-    "https://github.com/lobbystack/noura/releases/latest/download/latest.json";
+    "https://github.com/BeaverNest/noura/releases/latest/download/latest.json";
 
 /// Noura's updater public key: a minisign key, base64-encoded as
 /// cargo-packager writes it. The `release` environment holds the private

@@ -398,7 +398,7 @@ impl Updates {
             state.set(UpdateStatus::Installing { version });
         } else {
             state.set(UpdateStatus::Failed {
-                message: "Couldn't start installing. Quit Noura and open it again.".to_owned(),
+                message: "Couldn't start installing. Quit Grimoire and open it again.".to_owned(),
             });
         }
     }
@@ -555,7 +555,7 @@ impl State {
                          match Noura's key, so Noura deleted it."
                         .to_owned(),
                     (_, UpdateStatus::Restarting { version }) => format!(
-                        "Noura installed version {version} but couldn't restart. Quit Noura \
+                        "Grimoire installed version {version} but couldn't restart. Quit Grimoire \
                          and open it again."
                     ),
                     _ => "Couldn't update. Try again later.".to_owned(),

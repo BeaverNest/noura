@@ -293,7 +293,7 @@ fn run_app(smoke: Option<String>, shortcut: Option<String>) -> eframe::Result {
     let launched = Instant::now();
     let app_data = app_core::default_app_data_dir();
     let has_app_data = app_data.is_some();
-    let app_data = app_data.unwrap_or_else(|| std::env::temp_dir().join("Noura"));
+    let app_data = app_data.unwrap_or_else(|| std::env::temp_dir().join("Grimoire"));
     start_logging(&app_data);
     if !has_app_data {
         tracing::warn!("the system has no app data folder; using the temporary folder");
@@ -330,7 +330,7 @@ fn run_app(smoke: Option<String>, shortcut: Option<String>) -> eframe::Result {
     let writes = Arc::new(OnceLock::<PendingWrites>::new());
     let install_at_exit = updates::InstallAtExit::default();
     let closed = eframe::run_native(
-        "Noura",
+        "Grimoire",
         options,
         Box::new({
             let writes = writes.clone();
@@ -476,7 +476,7 @@ fn smoke_report(checks: &str, updates: &Result<(), String>) -> String {
         Err(reason) => format!("off ({reason})"),
     };
     format!(
-        "Noura {} drew its first window.\nThird-party licenses: {licenses}\n{checks}\nUpdates: {updates}",
+        "Grimoire {} drew its first window.\nThird-party licenses: {licenses}\n{checks}\nUpdates: {updates}",
         env!("CARGO_PKG_VERSION")
     )
 }

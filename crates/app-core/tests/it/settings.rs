@@ -113,7 +113,7 @@ fn settings_lists_its_sections_under_this_computer_workspace_and_app() {
                     "Sync".to_owned(),
                 ]
             ),
-            ("App".to_owned(), vec!["About Noura".to_owned()]),
+            ("App".to_owned(), vec!["About Grimoire".to_owned()]),
         ]
     );
     assert_eq!(

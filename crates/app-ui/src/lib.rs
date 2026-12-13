@@ -349,7 +349,7 @@ impl NouraUi {
         let title = self
             .app
             .workspace()
-            .map_or_else(|| "Noura".to_owned(), |workspace| workspace.name());
+            .map_or_else(|| "Grimoire".to_owned(), |workspace| workspace.name());
         if title != self.title {
             ui.ctx()
                 .send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));

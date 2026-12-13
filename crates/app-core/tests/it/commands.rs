@@ -637,7 +637,7 @@ fn the_shortcuts_list_groups_every_shortcut_by_area() {
         ])
     );
     assert_eq!(
-        entry(Area::Anywhere, "Quit Noura"),
+        entry(Area::Anywhere, "Quit Grimoire"),
         Some(vec![Shortcut::command(Key::Q)])
     );
     assert_eq!(
@@ -920,7 +920,7 @@ fn the_shortcuts_list_shows_every_kernel_command_with_keys_in_declared_order() {
             "Zoom Out",
             "Actual Size",
             "Settings…",
-            "Quit Noura",
+            "Quit Grimoire",
         ]
     );
     // Unavailable or not, each shows on the list, in the same order.

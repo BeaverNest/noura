@@ -9,10 +9,10 @@ use auto_launch::{AutoLaunch, AutoLaunchBuilder, MacOSLaunchMode};
 
 /// The name the system lists Noura under. The legacy app used the same
 /// launch agent name, so the setting carries over.
-const NAME: &str = "Noura";
+const NAME: &str = "Grimoire";
 
 /// The bundle identifier that macOS shows the login item under.
-const BUNDLE_ID: &str = "org.noura.desktop";
+const BUNDLE_ID: &str = "id.co.beavernest.grimoire";
 
 /// This computer's list of apps that open at login.
 pub struct DesktopLoginItem {

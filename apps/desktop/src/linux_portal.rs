@@ -321,7 +321,7 @@ impl Notifications {
             .call(
                 "Notify",
                 &(
-                    "Noura",
+                    "Grimoire",
                     replaces,
                     "",
                     notification.title.as_str(),

@@ -194,7 +194,7 @@ case "$(uname -s)" in
   Linux)
     deb="$(find_one '*.deb')"
     sudo apt-get install -y "./$deb"
-    check "$(basename "$deb")" off /usr/bin/noura
+    check "$(basename "$deb")" off /usr/bin/grimoire
     appimage="$(find_one '*.AppImage')"
     chmod +x "$appimage"
     # The host's graphics drivers need the host's Wayland and xkbcommon, so

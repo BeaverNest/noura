@@ -2,7 +2,7 @@
 //! registered with the system through `global-hotkey`, and Noura's menu
 //! in the macOS menu bar, the Windows notification area or the Linux tray
 //! through `tray-icon`, which holds the plugins' entries, Open Noura and
-//! Quit Noura. While the menu shows, closing the last window hides it and
+//! Quit Grimoire. While the menu shows, closing the last window hides it and
 //! Noura keeps running there, so a shortcut and a recording keep working.
 //!
 //! Under Wayland, `global-hotkey` can't see keys, so the shortcuts go
@@ -298,7 +298,7 @@ impl SpeechShell {
             None => {
                 let builder = TrayIconBuilder::new()
                     .with_menu(Box::new(menu))
-                    .with_tooltip("Noura");
+                    .with_tooltip("Grimoire");
                 #[cfg(target_os = "macos")]
                 let builder = builder.with_icon_templated(icon());
                 #[cfg(not(target_os = "macos"))]
@@ -321,7 +321,7 @@ fn tray_supported() -> bool {
     !cfg!(target_os = "linux")
 }
 
-/// The tray menu: each plugin's entries, then Open Noura and Quit Noura.
+/// The tray menu: each plugin's entries, then Open Noura and Quit Grimoire.
 fn build_menu(menus: &[MenuBarItems]) -> (Menu, BTreeMap<String, (String, String)>) {
     let menu = Menu::new();
     let mut ids = BTreeMap::new();
@@ -380,7 +380,7 @@ fn build_menu(menus: &[MenuBarItems]) -> (Menu, BTreeMap<String, (String, String
     ));
     let _ = menu.append(&MenuItem::with_id(
         MenuId::new(QUIT),
-        "Quit Noura",
+        "Quit Grimoire",
         true,
         None,
     ));

@@ -170,7 +170,7 @@ fn kernel_commands() -> [KernelCommand; 26] {
             .menu(MenuGroup::Settings)
             .keys_without_workspace()
             .runs_under(Overlay::Settings),
-        KernelCommand::new(ABOUT, "About Noura", |app| {
+        KernelCommand::new(ABOUT, "About Grimoire", |app| {
             app.open_settings_at(settings_section::ABOUT);
         })
         .menu(MenuGroup::About)
@@ -181,7 +181,7 @@ fn kernel_commands() -> [KernelCommand; 26] {
         .runs_under(Overlay::Settings),
         KernelCommand::new(QUIT, "Quit", App::request_quit)
             .label_on(|platform| match platform {
-                Platform::MacOs => "Quit Noura",
+                Platform::MacOs => "Quit Grimoire",
                 Platform::Windows => "Exit",
                 Platform::Linux => "Quit",
             })
