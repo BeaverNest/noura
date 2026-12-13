@@ -969,6 +969,25 @@ impl Ai {
             .ok_or_else(|| ServiceError::Failed("Add an AI provider in Settings first.".to_owned()))
     }
 
+    /// The folder an Orb's run works in, whose `AGENTS.md` files it
+    /// loads: the folder of the object its first `reads` link leads to,
+    /// or the workspace's top.
+    pub(super) fn orb_folder(&self, engine: &WorkspaceEngine, job: &OrbJob) -> String {
+        let Ok(orb) = read(engine, &job.orb_id) else {
+            return String::new();
+        };
+        orb.reads
+            .first()
+            .and_then(|link| {
+                engine
+                    .resolve_link(Some(&orb.relative_path), link)
+                    .ok()
+                    .flatten()
+            })
+            .map(|target| orb::orb_home(&target).to_owned())
+            .unwrap_or_default()
+    }
+
     /// The Orb's part of its run's prompt: its instructions and its
     /// memory, each with the file it came from, read when the run starts.
     pub(super) fn orb_part(
@@ -1019,11 +1038,25 @@ impl Ai {
         if is_web_tool(tool) {
             return self.web_tool_call(run, tool, &arguments);
         }
-        let orb_id = lock(&self.state)
-            .runs
-            .get(run)
-            .and_then(|known| known.orb.as_ref())
-            .map(|job| job.orb_id.clone());
+        let (orb_id, skills) = lock(&self.state).runs.get(run).map_or_else(
+            || (None, Vec::new()),
+            |known| {
+                (
+                    known.orb.as_ref().map(|job| job.orb_id.clone()),
+                    known
+                        .prompt
+                        .as_ref()
+                        .map(|prompt| {
+                            prompt
+                                .skills
+                                .iter()
+                                .map(|skill| skill.name.clone())
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                )
+            },
+        );
         let Some(orb_id) = orb_id else {
             // A plain chat's run offers the note tools, over every file
             // the file tree shows, beside the web tools.
@@ -1036,6 +1069,7 @@ impl Ai {
             let reader = notes::Reader {
                 from: None,
                 may_read: &|_| true,
+                skills: &skills,
             };
             return notes::call(&workspace, &reader, tool, &arguments);
         };
@@ -1047,6 +1081,7 @@ impl Ai {
             let reader = notes::Reader {
                 from: Some(&orb.relative_path),
                 may_read: &reads,
+                skills: &skills,
             };
             return notes::call(&workspace, &reader, tool, &arguments);
         }
