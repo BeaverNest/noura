@@ -181,6 +181,7 @@ impl WorkspaceEngine {
     /// first means the read sees the mark as that walk left it.
     pub(super) fn reconcile_if_needed(&self) -> Result<()> {
         let _changes = self.hold_changes();
+        self.reindex_stale_records();
         if !self.needs_reconcile() {
             self.recover_pending_chat_mutations()?;
         }
@@ -386,6 +387,14 @@ impl WorkspaceEngine {
         removed: Vec<String>,
         source: EventSource,
     ) -> Result<()> {
+        // A run record the index refused to follow catches up on its own
+        // (see `reindex_stale_records`), so a walk that meets it, as a
+        // watcher's report of its folder starts, doesn't fail for it.
+        let stale_records = self.stale_record_paths();
+        let mut changed = changed;
+        if !stale_records.is_empty() {
+            changed.retain(|(path, ..)| !stale_records.contains(path));
+        }
         if changed.is_empty() && removed.is_empty() {
             return Ok(());
         }
@@ -664,10 +673,10 @@ impl WorkspaceEngine {
                 unrepresentable = true;
                 continue;
             };
-            reported.push(relative.clone());
             // A report of a path that still shows our recent write is our
             // own. One that went online-only meanwhile is outside, and
             // the check never reads it.
+            reported.push(relative.clone());
             if journal.reported(&relative, &path, now) {
                 continue;
             }

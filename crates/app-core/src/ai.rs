@@ -43,6 +43,7 @@
     reason = "the run steps pass local-core's structured CoreError along, as local-core does"
 )]
 
+mod activity;
 mod agents_md;
 mod asking;
 pub(crate) mod chatgpt;
@@ -207,9 +208,8 @@ struct Record {
     tool_calls: u32,
     /// How many answers its chat holds.
     steps: u32,
-    /// One line per tool call, for the record's body. A call that may have
-    /// changed something carries its idempotency key.
-    log: Vec<String>,
+    /// Where the record was when the run last wrote it.
+    path: Option<String>,
     /// Noura began writing how the run ended to its record.
     settling: bool,
     /// Its record says how it ended.
@@ -549,6 +549,13 @@ impl Ai {
     #[cfg(feature = "test-hooks")]
     pub(crate) fn set_tool_gate(&self, gate: Option<run::driver::ToolGate>) {
         lock(&self.hooks).gate = gate;
+    }
+
+    /// Call `answered` with each tool call's tool name once it returns,
+    /// before Noura writes how it ended.
+    #[cfg(feature = "test-hooks")]
+    pub(crate) fn set_tool_answered(&self, answered: Option<run::driver::ToolGate>) {
+        lock(&self.hooks).answered = answered;
     }
 
     /// How many runs a test stopped as a quit would.
@@ -1887,6 +1894,15 @@ impl AiChats for Access {
 
     fn orb_runs(&self, id: &str, limit: u32) -> Result<Vec<plugin_host::AiOrbRun>, ServiceError> {
         self.ai.orb_runs(id, limit)
+    }
+
+    fn chat_runs(&self, chat: &str) -> Result<Vec<plugin_host::AiChatRun>, ServiceError> {
+        self.ai.chat_runs(chat)
+    }
+
+    fn undo_run(&self, run: &str) -> Result<plugin_host::AiChatRun, ServiceError> {
+        self.started("undo-run");
+        self.ai.undo_run(run)
     }
 
     fn send_to_orb(&self, id: &str, message: &str) -> Result<AiRun, ServiceError> {
