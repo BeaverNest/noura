@@ -51,9 +51,8 @@ pub use bindings::noura::plugin::ai::{
     OrbRun as AiOrbRun, OrbRunStatus as AiOrbRunStatus, OrbStart as AiOrbStart,
     OrbState as AiOrbState, OrbsHome as AiOrbsHome, Place as AiPlace, Provider as AiProvider,
     Request as AiRequest, Retention as AiRetention, Run as AiRun, RunRow as AiRunRow,
-    RunStatus as AiRunStatus, ToolCall as AiToolCall,
-    ToolDefinition as AiToolDefinition, ToolResult as AiToolResult, WebPage as AiWebPage,
-    WebResult as AiWebResult,
+    RunStatus as AiRunStatus, ToolCall as AiToolCall, ToolDefinition as AiToolDefinition,
+    ToolResult as AiToolResult, WebPage as AiWebPage, WebResult as AiWebResult,
 };
 pub use bindings::noura::plugin::config::{ConfigError, Scope as ConfigScope};
 pub use bindings::noura::plugin::global_shortcuts::Shortcut as ShortcutState;

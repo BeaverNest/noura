@@ -6,9 +6,10 @@ use std::fmt;
 
 use crate::{
     AiChat, AiCompletion, AiCompletionRequest, AiFailure, AiMessage, AiModel, AiOrb, AiOrbChanges,
-    AiOrbRun, AiOrbsHome, AiProvider, AiRequest, AiRetention, AiRun, AiToolDefinition, AiToolResult, AiWebPage,
-    AiWebResult, ConfigError, ConfigScope, MenuBarEntry, Notification, PasteMethod, Recording,
-    RecordingOptions, ShortcutState, SpeechMicrophone, SpeechModel, SpeechPreferences,
+    AiOrbRun, AiOrbsHome, AiProvider, AiRequest, AiRetention, AiRun, AiToolDefinition,
+    AiToolResult, AiWebPage, AiWebResult, ConfigError, ConfigScope, MenuBarEntry, Notification,
+    PasteMethod, Recording, RecordingOptions, ShortcutState, SpeechMicrophone, SpeechModel,
+    SpeechPreferences,
 };
 
 /// A workspace-relative path that crossed the plugin boundary: not empty,

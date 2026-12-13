@@ -174,7 +174,7 @@ pub mod navigation {
 ///
 /// let home = ai::home().unwrap();
 /// for row in &home.running {
-///     let _ = (&row.title, &row.step, &row.place.name);
+///     let _ = (&row.title, &row.step, row.place.as_ref().map(|place| &place.name));
 /// }
 /// let here = &home.places[0];
 /// let run = ai::start_run("orb_00000000000000000000000000", "Tidy my inbox", &here.id).unwrap();
@@ -188,9 +188,8 @@ pub mod ai {
         ToolDefinition, ToolResult, WebError, WebPage, WebResult, answer_tools, chats, complete,
         create_chat, create_orb, delete_orb, home, keep_orbs_running, models, orb_runs, orbs,
         orbs_held, providers, read_chat, read_orb, read_run, rename_chat, resume, review_orb,
-        run_orb, run_tools, send, send_to_orb, set_orb_paused, set_retention,
-        sign_in_with_chatgpt, start_run, stop, update_orb, web_fetch, web_ready, web_search,
-        workspace_tools,
+        run_orb, run_tools, send, send_to_orb, set_orb_paused, set_retention, sign_in_with_chatgpt,
+        start_run, stop, update_orb, web_fetch, web_ready, web_search, workspace_tools,
     };
 }
 

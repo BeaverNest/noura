@@ -39,6 +39,10 @@ An Orb is a named agent that lives in the workspace: `Orbs/<name>/<name>.md`, wh
 - `deleteOrb(id, expectedRevision)`: move the Orb's folder to the trash. Its thread stays a chat.
 - `orbsHeld()` and `keepOrbsRunning(keep)`: whether Noura holds every Orb's triggers because you haven't used Noura in a week, and your answer: keep them running, so the schedules catch up, or pause every Orb that has triggers.
 
+- `home()`: what Orbs Home shows. `firstRun` is true until the workspace's first run starts, and `needsProvider` while no provider is set up. `waiting` counts what waits for you: tool calls Noura asks you about, Orbs in `review` and runs that reached a limit. `places` lists where a run can start, this device first, with the `id` `this-device` and a `name` such as `This Mac`. `running` lists the runs under way and `done` the runs that ended in the last seven days, the newest first. Each row has its run's `id`, `orb` and `thread`, a `title` from the first line of the message that started it, a `status`, Noura's `statusLabel` for it, such as `Running`, `Done` or `Nothing new`, the `step` it takes now, such as `Reading twilio.com/pricing`, a `place`, `started` and `finished`, and `changedFiles`.
+- `startRun(orb, message, place)`: start a run of the Orb at one of `home`'s places. For the default Orb, the message starts a new plain chat; for any other Orb, it goes to the Orb's thread, as `sendToOrb` sends it. The run's record names this device as its executor, and the first run you start asks for permission to notify you, on macOS. A place `home` doesn't list throws `not-found`.
+- `signInWithChatgpt()`: open the browser on ChatGPT's sign-in, as Continue with ChatGPT does in Settings.
+
 A `send` to an Orb's thread goes to the Orb, as `sendToOrb` sends it. `resume` refuses an Orb's thread, whose runs Noura takes up by itself after a quit.
 
 Each change takes the `revision` you read and throws `revision-conflict` when the file changed since. Plugins can't write Orbs or their run records through [`objects`](objects.md): Noura refuses, so no model tool can give an Orb more tools or triggers.
