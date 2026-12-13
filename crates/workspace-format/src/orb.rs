@@ -106,6 +106,12 @@ pub const ORB_RUN_SCHEMA: &str = r#"{"properties":[
   {"name":"resumed","kind":"number","default":0},
   {"name":"step","kind":"number","default":0},
   {"name":"executor","kind":"string","nullable":true},
+  {"name":"budgets","kind":"number","default":1},
+  {"name":"limit","kind":{"enum":["rounds","time","tokens","money","denials"]},"nullable":true},
+  {"name":"input_tokens","kind":"number","default":0},
+  {"name":"output_tokens","kind":"number","default":0},
+  {"name":"seconds","kind":"number","default":0},
+  {"name":"denials","kind":"number","default":0},
   {"name":"finished","kind":"date","nullable":true}
 ]}"#;
 
@@ -1058,6 +1064,44 @@ impl StartedBy {
     }
 }
 
+/// The budget a `waiting` run reached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Limit {
+    /// The model's answers.
+    Rounds,
+    /// The time the run worked.
+    Time,
+    /// The tokens the model read or wrote.
+    Tokens,
+    /// What the model's tokens cost.
+    Money,
+    /// The calls you denied in a row.
+    Denials,
+}
+
+impl Limit {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Rounds => "rounds",
+            Self::Time => "time",
+            Self::Tokens => "tokens",
+            Self::Money => "money",
+            Self::Denials => "denials",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Some(match text {
+            "rounds" => Self::Rounds,
+            "time" => Self::Time,
+            "tokens" => Self::Tokens,
+            "money" => Self::Money,
+            "denials" => Self::Denials,
+            _ => return None,
+        })
+    }
+}
+
 /// How a run stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunStatus {
@@ -1132,6 +1176,20 @@ pub struct OrbRun {
     /// The ID of the device that runs it, or none for a workspace that
     /// doesn't sync.
     pub executor: Option<String>,
+    /// How many budgets the run has: one, and one more each time you let
+    /// it continue.
+    pub budgets: u32,
+    /// The budget a `waiting` run reached.
+    pub limit: Option<Limit>,
+    /// The tokens the model read and wrote for the run, its summaries
+    /// included.
+    pub input_tokens: u64,
+    pub output_tokens: u64,
+    /// How long the run worked, in seconds, without the time it waited
+    /// for you.
+    pub seconds: u64,
+    /// How many of its calls you denied in a row.
+    pub denials: u32,
     pub started: Option<String>,
     pub finished: Option<String>,
     /// One line per tool call the run made.
@@ -1173,6 +1231,23 @@ pub fn read_orb_run(object: &WorkspaceObject) -> Result<OrbRun, OrbProblem> {
             .and_then(|count| u32::try_from(count).ok())
             .ok_or_else(|| OrbProblem::new(name, "wrong_type"))
     };
+    let total = |name: &str| {
+        properties
+            .get(name)
+            .and_then(Value::as_u64)
+            .ok_or_else(|| OrbProblem::new(name, "wrong_type"))
+    };
+    let limit = match properties.get("limit") {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(
+            value
+                .as_str()
+                .and_then(Limit::parse)
+                .ok_or_else(|| OrbProblem::new("limit", "wrong_type"))?,
+        ),
+    };
+    // A record that says none counts as one: every run has its first.
+    let budgets = count("budgets")?.max(1);
     Ok(OrbRun {
         id: object.id.clone(),
         relative_path: object.relative_path.clone(),
@@ -1194,6 +1269,12 @@ pub fn read_orb_run(object: &WorkspaceObject) -> Result<OrbRun, OrbProblem> {
         resumed: count("resumed")?,
         step: count("step")?,
         executor: optional_string(properties.get("executor")),
+        budgets,
+        limit,
+        input_tokens: total("input_tokens")?,
+        output_tokens: total("output_tokens")?,
+        seconds: total("seconds")?,
+        denials: count("denials")?,
         started: object.created.clone(),
         finished: optional_string(properties.get("finished")),
         log: object.body.clone(),
@@ -1560,6 +1641,12 @@ mod conformance {
                     "resumed": run.resumed,
                     "step": run.step,
                     "executor": run.executor,
+                    "budgets": run.budgets,
+                    "limit": run.limit.map(Limit::as_str),
+                    "input_tokens": run.input_tokens,
+                    "output_tokens": run.output_tokens,
+                    "seconds": run.seconds,
+                    "denials": run.denials,
                 });
                 assert_eq!(&actual, &case["run"], "{name}");
             } else {

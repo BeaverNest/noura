@@ -1,8 +1,9 @@
 //! The Orbs page: the open Orb's thread as a conversation under the pill
 //! with its name, which opens its side panel. Your messages and its
 //! answers, the answer streaming in, the tool calls and web searches as
-//! quiet rows, Resume, and the box for the next message with Stop. Noura
-//! runs every answer and its tool calls; the page only draws them.
+//! quiet rows, Resume, Continue after a limit, and the box for the next
+//! message with Stop. Noura runs every answer and its tool calls; the page
+//! only draws them.
 
 use std::collections::BTreeMap;
 
@@ -22,6 +23,15 @@ const CONVERSATION: &str = "conversation";
 /// The message box. A press of its stop button names it too.
 const COMPOSER: &str = "composer";
 const RESUME: &str = "resume";
+/// The button that lets a run that reached a limit go on.
+const CONTINUE: &str = "continue";
+
+/// The start of the failure code of a run that reached one of its limits,
+/// which Noura shows as interrupted, with what ran out as its message.
+const RUN_LIMIT: &str = "run_limit_";
+
+/// How the line Noura puts before each summary, for the model, starts.
+const SUMMARY_PREFIX: &str = "Another language model started to solve this problem";
 
 /// The Orb the page shows: the one you picked while it's still there, or
 /// the default Orb, which `orbs` lists first.
@@ -392,8 +402,22 @@ fn draw_message(
                 "Summarized the messages above",
                 ActivityState::Done,
             );
-            view.markdown(summary, &format!("{}-text", message.id), &message.content);
+            view.markdown(
+                summary,
+                &format!("{}-text", message.id),
+                summary_text(&message.content),
+            );
         }
+    }
+}
+
+/// A summary's own words, without the line Noura puts before each summary
+/// for the model.
+fn summary_text(content: &str) -> &str {
+    if content.starts_with(SUMMARY_PREFIX) {
+        content.split_once('\n').map_or("", |(_, summary)| summary)
+    } else {
+        content
     }
 }
 
@@ -616,6 +640,12 @@ fn draw_web_result(view: &mut View, row: u32, id: &str, shown: Option<sources::S
 /// that failed before it wrote one, or for a reason of Noura's own, says
 /// so here.
 fn draw_run_status(view: &mut View, talk: u32, run: &Run, providers: &[ai::Provider]) {
+    // A run that reached a limit says which, and can go on.
+    if let Some(failure) = waiting(run) {
+        view.text(talk, "run-status", &failure.message);
+        view.button(talk, CONTINUE, "Continue");
+        return;
+    }
     let line = match run.status {
         RunStatus::Failed => run.failure.as_ref().and_then(|failure| {
             if !failures::speaks_for(&failure.code) {
@@ -640,6 +670,14 @@ fn draw_run_status(view: &mut View, talk: u32, run: &Run, providers: &[ai::Provi
     }
 }
 
+/// The failure of a run that reached one of its limits and waits for
+/// Continue.
+fn waiting(run: &Run) -> Option<&ai::Failure> {
+    run.failure.as_ref().filter(|failure| {
+        run.status == RunStatus::Interrupted && failure.code.starts_with(RUN_LIMIT)
+    })
+}
+
 /// Something you did on the page, in its side panel or in its sidebar
 /// section.
 pub(crate) fn handle(state: &mut State, event: Event) {
@@ -656,6 +694,7 @@ pub(crate) fn handle(state: &mut State, event: Event) {
         // The message box's stop button.
         Event::Pressed(node) if node == COMPOSER => stop(state),
         Event::Pressed(node) if node == RESUME => resume(state),
+        Event::Pressed(node) if node == CONTINUE => go_on(state),
         Event::Submitted(submission) if submission.node == COMPOSER => {
             let message = submission
                 .fields
@@ -707,6 +746,38 @@ fn resume(state: &mut State) {
     match ai::resume(&chat, &provider.id, &[]) {
         Ok(run) => {
             state.runs.insert(chat, run.id);
+        }
+        Err(error) => state.notice = Some(reason(&error)),
+    }
+}
+
+/// Let the open chat's run that reached a limit go on, with another
+/// budget. Noura continues it when you ask it to answer the chat again.
+fn go_on(state: &mut State) {
+    state.notice = None;
+    let orbs = ai::orbs().unwrap_or_default();
+    let Some(orb) = open_orb(state, &orbs) else {
+        return;
+    };
+    let chat = if orb.id == look::DEFAULT_ORB {
+        state.chat.clone().filter(|_| !state.new_chat)
+    } else {
+        ai::read_orb(&orb.id)
+            .ok()
+            .and_then(|(_, chat, _)| chat)
+            .map(|chat| chat.id)
+    };
+    let providers = ai::providers().unwrap_or_default();
+    let (Some(chat), Some(key)) = (chat, run_key(state, &orb)) else {
+        return;
+    };
+    let provider = look::provider_of(&orb, &providers)
+        .or_else(|| providers.first().cloned())
+        .map(|provider| provider.id)
+        .unwrap_or_default();
+    match ai::resume(&chat, &provider, &[]) {
+        Ok(run) => {
+            state.runs.insert(key, run.id);
         }
         Err(error) => state.notice = Some(reason(&error)),
     }

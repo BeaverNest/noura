@@ -76,5 +76,11 @@ pub(crate) const ORB_RUN_SCHEMA: &str = r#"{"properties":[
   {"name":"resumed","kind":"number","default":0},
   {"name":"step","kind":"number","default":0},
   {"name":"executor","kind":"string","nullable":true},
+  {"name":"budgets","kind":"number","default":1},
+  {"name":"limit","kind":{"enum":["rounds","time","tokens","money","denials"]},"nullable":true},
+  {"name":"input_tokens","kind":"number","default":0},
+  {"name":"output_tokens","kind":"number","default":0},
+  {"name":"seconds","kind":"number","default":0},
+  {"name":"denials","kind":"number","default":0},
   {"name":"finished","kind":"date","nullable":true}
 ]}"#;
