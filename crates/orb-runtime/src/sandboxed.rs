@@ -98,7 +98,7 @@ pub(crate) fn container_request(
     Ok(ContainerRequest {
         command: command_line(&program, &plan.args, plan.limits.memory),
         filesystem: Some(filesystem),
-        network: Some(network_policy(policy)),
+        network: Some(network_policy(plan.proxy)),
         ui: Some(ui_policy()),
         timeout_ms: Some(u32::try_from(timeout_ms).unwrap_or(u32::MAX)),
         containment: Containment::Process,
@@ -119,10 +119,11 @@ fn ui_policy() -> UiPolicy {
     }
 }
 
-/// Outbound traffic is denied except to the egress proxy, and nothing can
-/// connect in.
-fn network_policy(policy: &Policy) -> NetworkPolicy {
-    let proxy = policy.proxy();
+/// Outbound traffic is denied except to the command's egress proxy, and
+/// nothing can connect in. The proxy URL carries no credential: bubblewrap
+/// would pass it on a command line every local user can read, and the
+/// port alone names the command's pass.
+fn network_policy(proxy: Option<std::net::SocketAddr>) -> NetworkPolicy {
     // ProcessContainer reaches a proxy that runs in Noura's own process,
     // which has no package identity, only with loopback ingress allowed.
     // Windows's filtering platform still limits the command's outbound

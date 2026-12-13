@@ -8,7 +8,7 @@ mod policy {
     use std::net::TcpListener;
     use std::time::Duration;
 
-    use orb_runtime::RunFolders;
+    use orb_runtime::{RunFolders, Sandbox};
 
     use crate::support::{self, powershell, run, shell};
 
@@ -168,15 +168,15 @@ mod policy {
         }
     }
 
-    /// The one way out: the loopback port the egress proxy (ticket 21)
-    /// listens on. A stand-in proxy answers here.
+    /// The one way out: the loopback port of the command's own egress
+    /// proxy pass (ticket 21). A stand-in proxy answers there; the URL the
+    /// command gets carries no credential.
     #[test]
     fn the_proxy_port_is_reachable() {
         let app_data = support::app_data();
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
-        let policy = support::policy(&app_data).with_proxy(address).unwrap();
-        let Some(sandbox) = support::sandbox(policy) else {
+        let Some(sandbox) = support::sandbox(support::policy(&app_data)) else {
             return;
         };
         let proxy = std::thread::spawn(move || {
@@ -198,7 +198,14 @@ mod policy {
                 .unwrap();
             String::from_utf8_lossy(&request).into_owned()
         });
-        let finished = run(&sandbox, curl("http://example.com/"));
+        let id = sandbox
+            .start(orb_runtime::StartRequest {
+                argv: curl("http://example.com/"),
+                proxy: Some(address),
+                ..orb_runtime::StartRequest::default()
+            })
+            .unwrap();
+        let finished = support::finish(&sandbox, id, Duration::from_secs(120));
         assert!(finished.exit.success(), "{finished:?}");
         assert_eq!(finished.stdout.trim(), "proxied");
         let request = proxy.join().unwrap();
@@ -206,6 +213,23 @@ mod policy {
             request.starts_with("GET http://example.com/ HTTP/1.1"),
             "{request}"
         );
+        assert!(!request.contains("Proxy-Authorization"), "{request}");
+    }
+
+    /// A command's own proxy must be on loopback too.
+    #[test]
+    fn a_proxy_off_loopback_is_refused() {
+        let app_data = support::app_data();
+        let sandbox = orb_runtime::full_access(support::policy(&app_data));
+        let started = sandbox.start(orb_runtime::StartRequest {
+            argv: curl("http://example.com/"),
+            proxy: Some("10.0.0.1:8080".parse().unwrap()),
+            ..orb_runtime::StartRequest::default()
+        });
+        assert!(matches!(
+            started,
+            Err(orb_runtime::RuntimeError::ProxyNotLoopback)
+        ));
     }
 
     /// The read command works on a file in the scratch folder, so a failed

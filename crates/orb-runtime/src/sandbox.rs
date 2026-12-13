@@ -54,6 +54,13 @@ pub struct StartRequest {
     pub stdin: Stdin,
     /// Overrides the policy's time limit for this command.
     pub timeout: Option<Duration>,
+    /// This command's own egress proxy, a loopback address: its proxy
+    /// pass's (`local_core::egress_proxy::ProxyPass::address`). The
+    /// sandbox lets the command reach that port and no other, so the port
+    /// tells the proxy which command and run each request comes from.
+    /// Replaces the policy's proxy for this command; Full access ignores
+    /// it.
+    pub proxy: Option<std::net::SocketAddr>,
 }
 
 impl StartRequest {

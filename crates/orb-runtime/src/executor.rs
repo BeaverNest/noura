@@ -42,6 +42,8 @@ pub(crate) struct LaunchPlan {
     pub env: Vec<(String, String)>,
     pub stdin: Stdin,
     pub limits: Limits,
+    /// The command's egress proxy: the start request's, or the policy's.
+    pub proxy: Option<std::net::SocketAddr>,
 }
 
 /// A started process and its pipes.
@@ -125,6 +127,12 @@ impl Sandbox for Executor {
             .unwrap_or_else(|| self.policy.folders().scratch().to_path_buf());
         let program = resolve_program(argv0, &self.policy.command_path(), &cwd)
             .ok_or_else(|| RuntimeError::ProgramNotFound(argv0.clone()))?;
+        if request
+            .proxy
+            .is_some_and(|address| !address.ip().is_loopback())
+        {
+            return Err(RuntimeError::ProxyNotLoopback);
+        }
         let mut limits = self.policy.limits();
         if let Some(timeout) = request.timeout {
             limits.time = timeout;
@@ -136,6 +144,7 @@ impl Sandbox for Executor {
             env: self.policy.environment(&request.env),
             stdin: request.stdin,
             limits,
+            proxy: request.proxy.or(self.policy.proxy()),
         };
         let launched = self.launcher.launch(&self.policy, &plan)?;
         self.programs.record(&plan.program);
