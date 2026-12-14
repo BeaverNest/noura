@@ -20,11 +20,22 @@ dan target `wasm32-wasip2`. Semuanya sudah dipasang Dockerfile ini.
 
 ## Jalankan
 
+Cara tercepat: pakai image yang sudah dibangun CI (tanpa compile di host):
+
 ```
-docker compose -f deploy/docker/docker-compose.yml up -d
+docker compose -f deploy/docker/docker-compose.ghcr.yml pull
+docker compose -f deploy/docker/docker-compose.ghcr.yml up -d
+tailscale serve --bg --https=8457 http://127.0.0.1:8799
 ```
 
 Lalu buka `http://127.0.0.1:8799/vnc.html?autoconnect=1&resize=scale`.
+
+Kalau image belum ada (atau ingin build sendiri dari source), pakai
+`docker-compose.yml`:
+
+```
+docker compose -f deploy/docker/docker-compose.yml up -d --build
+```
 
 Di beavernest, port itu hanya di loopback host. Untuk akses dari perangkat
 lain, pakai tailnet:

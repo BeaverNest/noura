@@ -1,0 +1,38 @@
+# Grimoire di beavernest, memakai image yang sudah dibangun CI — tanpa build.
+#
+#   docker compose -f deploy/docker/docker-compose.ghcr.yml pull
+#   docker compose -f deploy/docker/docker-compose.ghcr.yml up -d
+#   tailscale serve --bg --https=8457 http://127.0.0.1:8799
+#
+# Lalu buka:
+#   https://beavernest.taile871ab.ts.net:8457/vnc.html?autoconnect=1&resize=scale
+#
+# Image dipublikasikan oleh .github/workflows/grimoire-image.yml ke package
+# publik, jadi host tidak perlu kredensial registry.
+services:
+  grimoire:
+    image: ghcr.io/beavernest/grimoire:internal
+    container_name: grimoire
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      GEOMETRY: ${GEOMETRY:-1600x1000x24}
+      GRIMOIRE_WORKSPACE: /workspace
+      GRIMOIRE_VNC_PASSWORD: ${GRIMOIRE_VNC_PASSWORD:-}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      # Recents, layout, this device's settings, diagnostic log.
+      - grimoire-data:/data
+      # The workspace itself. A named volume keeps index.sqlite off any
+      # network filesystem, where its lock does not work.
+      - grimoire-workspace:/workspace
+    ports:
+      - 127.0.0.1:8799:6080
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      nofile: 4096
+
+volumes:
+  grimoire-data:
+  grimoire-workspace:
