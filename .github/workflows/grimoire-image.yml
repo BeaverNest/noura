@@ -1,0 +1,64 @@
+# Builds the container image on GitHub's runners and pushes it to this
+# repository's package on ghcr.io, so a host only ever pulls it.
+#
+# The image comes from `deploy/docker/Dockerfile`, which runs the desktop app
+# on a virtual screen with software Vulkan. Nothing here compiles Grimoire a
+# second way: this is the same release build `scripts/package-desktop.sh`
+# makes, plus the WebAssembly plugins the app ships.
+name: grimoire image
+
+on:
+  push:
+    branches: [internal]
+    paths:
+      - 'deploy/docker/**'
+      - 'apps/desktop/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'scripts/build-shipped-plugins.sh'
+      - '.github/workflows/grimoire-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: grimoire-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # A release build of this workspace plus six wasm plugins needs most of
+      # the runner's disk, and the daemon's storage is on the runner's disk.
+      - name: Free the runner's disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/beavernest/grimoire:internal
+            ghcr.io/beavernest/grimoire:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
