@@ -6,6 +6,10 @@
 //! ship, or can't start one or the collaboration sandbox, says which and
 //! fails without opening a window.
 //!
+//! `--workspace <folder>` opens that folder at launch instead of the last
+//! one this device used. A container has no file dialog, so that is how the
+//! Grimoire image starts on its mounted workspace.
+//!
 //! `mcp --workspace <folder>` serves that workspace to an AI tool over
 //! stdio instead, with `noura-mcp`. It opens no window and doesn't count as
 //! a running copy of Noura, so it runs while the app has the workspace
@@ -168,7 +172,7 @@ fn register_editor(
     let render_state = creation
         .wgpu_render_state
         .as_ref()
-        .ok_or("Noura needs the wgpu renderer to draw notes")?;
+        .ok_or("Grimoire needs the wgpu renderer to draw notes")?;
     if let Some(bytes) = system_symbols_font() {
         app_ui::fonts::set_fallback(bytes);
     }
@@ -201,6 +205,13 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    let workspace = match workspace_argument() {
+        Ok(workspace) => workspace,
+        Err(problem) => {
+            eprintln!("{problem}");
+            return ExitCode::FAILURE;
+        }
+    };
     let smoke = std::env::args_os()
         .skip(1)
         .any(|argument| argument == "--smoke");
@@ -214,10 +225,10 @@ fn main() -> ExitCode {
     if smoke.is_some() {
         limit_smoke_run();
     }
-    let code = match run_app(smoke, shortcut) {
+    let code = match run_app(smoke, shortcut, workspace) {
         Ok(()) => 0,
         Err(error) => {
-            eprintln!("Noura stopped: {error}");
+            eprintln!("Grimoire stopped: {error}");
             1
         }
     };
@@ -287,9 +298,33 @@ fn shortcut_argument() -> Result<Option<String>, String> {
     Ok(None)
 }
 
+/// `--workspace <folder>`: the folder this launch opens. A container has no
+/// file dialog, so the mounted workspace has to arrive on the command line.
+fn workspace_argument() -> Result<Option<PathBuf>, String> {
+    let mut arguments = std::env::args_os().skip(1);
+    while let Some(argument) = arguments.next() {
+        if argument == OsStr::new("--workspace") {
+            let Some(folder) = arguments.next() else {
+                return Err("Use --workspace <folder>.".to_owned());
+            };
+            let folder = PathBuf::from(folder);
+            if !folder.is_dir() {
+                return Err(format!("--workspace is not a folder: {}", folder.display()));
+            }
+            return Ok(Some(folder));
+        }
+    }
+    Ok(None)
+}
+
 /// Run the app. `smoke` is the plugin and sandbox lines of a smoke run's
-/// report, and `shortcut` a shortcut to run, as `--toggle-dictation` asks.
-fn run_app(smoke: Option<String>, shortcut: Option<String>) -> eframe::Result {
+/// report, `shortcut` a shortcut to run, as `--toggle-dictation` asks, and
+/// `workspace` the folder `--workspace` named.
+fn run_app(
+    smoke: Option<String>,
+    shortcut: Option<String>,
+    workspace: Option<PathBuf>,
+) -> eframe::Result {
     let launched = Instant::now();
     let app_data = app_core::default_app_data_dir();
     let has_app_data = app_data.is_some();
@@ -335,12 +370,18 @@ fn run_app(smoke: Option<String>, shortcut: Option<String>) -> eframe::Result {
         Box::new({
             let writes = writes.clone();
             let install_at_exit = install_at_exit.clone();
+            let workspace = workspace.clone();
             move |creation| {
                 app_ui::theme::install(&creation.egui_ctx);
                 register_editor(creation)?;
                 // The last workspace starts reopening now, off the UI thread.
                 let system = Arc::new(system::DesktopSystem::new(creation.egui_ctx.clone()));
                 let mut app = App::launch_with(&app_data, system.clone());
+                // `--workspace` opens that folder before the first frame, so a
+                // container without a file dialog starts on its mounted folder.
+                if let Some(folder) = workspace.clone() {
+                    app.open_folder(folder);
+                }
                 let _ = writes.set(app.pending_writes().clone());
                 app.set_login_item(Arc::new(login::DesktopLoginItem::new()));
                 // The sync account keeps this computer's keys and session in

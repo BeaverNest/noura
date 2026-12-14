@@ -1,0 +1,50 @@
+# Grimoire as a container on beavernest.
+#
+# The app draws on a virtual screen inside the container, VNC reads that
+# screen, and noVNC serves it over websockets. The published port is bound to
+# the host's loopback, and `tailscale serve` puts it on the tailnet only:
+#
+#   tailscale serve --bg --https=8457 http://127.0.0.1:8799
+#
+# Then open https://beavernest.taile871ab.ts.net:8457/vnc.html?autoconnect=1
+#
+# Build from the repository root:
+#   docker compose -f deploy/docker/docker-compose.yml build
+#   docker compose -f deploy/docker/docker-compose.yml up -d
+
+services:
+  grimoire:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: grimoire:0.1.0
+    container_name: grimoire
+    restart: unless-stopped
+    # wgpu and Wasmtime both want shared memory; the 64 MB default is not enough.
+    shm_size: 1gb
+    environment:
+      # A taller screen costs CPU in software rendering, nothing more.
+      GEOMETRY: 1600x1000x24
+      GRIMOIRE_WORKSPACE: /workspace
+      # Set to require a password on the noVNC page.
+      GRIMOIRE_VNC_PASSWORD: ${GRIMOIRE_VNC_PASSWORD:-}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      # App data: recents, layout, this device's settings, the diagnostic log.
+      - grimoire-data:/data
+      # The workspace the app opens. A named volume keeps SQLite off any
+      # network filesystem, which is the one place its lock does not work.
+      - grimoire-workspace:/workspace
+      # To use the host's own folder instead, comment the line above and use:
+      # - /home/toku/grimoire-workspace:/workspace
+    ports:
+      # Loopback only. Nothing on the LAN or tailnet reaches it directly.
+      - 127.0.0.1:8799:6080
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      nofile: 4096
+
+volumes:
+  grimoire-data:
+  grimoire-workspace:
